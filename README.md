@@ -1,5 +1,7 @@
 # Bid
 
+[English](README.en.md)
+
 Bid 是一门静态类型语言，前端使用 C17，后端使用 LLVM 18 的 C API。0.5.0 支持本地包、增量编译、引用捕获、多继承、接口派发、标准库与线程。命令行和本机代码生成已在 Ubuntu 24.04 x86-64 验证。
 
 **[中文手册目录](docs/README.md)**　[安装与入门](docs/getting-started.md) · [实战教程](docs/tutorial.md) · [语法速查](docs/grammar.md) · [标准库签名](docs/api.md) · [命令行](docs/cli.md) · [错误诊断](docs/diagnostics.md)

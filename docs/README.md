@@ -1,5 +1,7 @@
 # Bid 语言手册
 
+[English overview](../README.en.md)
+
 **适用版本 0.5.0**　本文档随项目保存在本地。打开任意章节即可阅读。示例使用 UTF-8 和 Linux 终端，默认从仓库根目录执行命令。使用裸命令 `bid` 和 `bid-bind` 前，先完成[构建与环境设置](getting-started.md)。
 
 第一次使用 Bid，可以从[安装与第一个程序](getting-started.md)开始，再跟着[成绩统计工具](tutorial.md)写一个完整的多文件项目。已经在使用 Bid 的读者，可以直接查[语法速查](grammar.md)、[标准库函数签名](api.md)或[命令行参考](cli.md)。
