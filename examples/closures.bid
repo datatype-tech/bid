@@ -1,0 +1,22 @@
+var twice = (x) => x * 2;
+
+var apply(f, x) => f(x);
+var plus(base) => (x) => base + x;
+var sum3(a) => (b) => (c) => a + b + c;
+
+var main() => {
+    var n = 10;
+    var snapshot = (x) => {
+        return x + n;
+    };
+    n = 100;
+    var add5 = plus(5);
+    print("{num} {num} {num}\n", snapshot(1), apply(add5, 37), sum3(3)(4)(5));
+
+    var scale = 2;
+    var power(exp) => {
+        if (exp == 0) return 1;
+        return scale * power(exp - 1);
+    }
+    print("{num} {num} {num}\n", apply(twice, 21), apply(power, 5), ((x) => x + 1)(2));
+}

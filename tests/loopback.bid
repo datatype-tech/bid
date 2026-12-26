@@ -1,0 +1,23 @@
+var std = import("std");
+var net = import("std.net");
+
+var main() => {
+    var listener = net.listen("127.0.0.1", 0);
+    if (!std.ok()) {
+        // Restricted build hosts can deny socket creation even on loopback.
+        var reason = std.error();
+        print(reason);
+        if (reason == "listen: Operation not permitted" || reason == "listen: Permission denied") return 77;
+        return 35;
+    }
+    if (net.port(listener) <= 0 || net.address(listener) != "127.0.0.1") return 35;
+    if (net.send(listener, "x") || std.ok()) return 36;
+    var client = net.connect("127.0.0.1", net.port(listener));
+    if (!std.ok()) return 37;
+    var peer = net.accept(listener);
+    if (!std.ok() || !client.send("你好") || peer.receive(6) != "你好") return 38;
+    if (!net.send(peer, "ok") || !net.close(peer) || net.receive(client, 5) != "ok") return 39;
+    if (net.receive(client, -1) != "" || std.ok()) return 40;
+    if (!net.close(client) || !net.close(listener) || net.close(listener) || std.ok()) return 41;
+    return 0;
+}

@@ -1,0 +1,17 @@
+var thread = import("std.thread");
+var atomic = import("std.atomic");
+
+var square(x) => x * x;
+
+var main() => {
+    var total = atomic.create(0);
+    var terms = [1, 2, 3, 4, 5];
+    var work = () => {
+        for (var x in terms) total.add(square(x));
+        return terms.length();
+    };
+    var first = thread.spawn(work);
+    var second = thread.spawn(work);
+    var count = first.join() + second.join();
+    print("{num} terms, total = {num}\n", count, total.load());
+}

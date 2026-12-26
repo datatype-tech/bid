@@ -1,0 +1,16 @@
+define("N", 1 + 2 * 3);
+define("SAFE", false && 1 / 0 > 0);
+define("LIMIT", SAFE ? 1 / 0 : N * 6);
+define("WRAPPED", 2147483647 + 1);
+define("TAG", "hi" != "bye" ? "yes" : "no");
+
+var main() => {
+    define("FACTOR", 12.5 / 2.5);
+    var read = () => LIMIT;
+    { define("LIMIT", 1); print(LIMIT); }
+    print(" {str} {num} {bool} {double} {num}\n", TAG, read(), SAFE, FACTOR, WRAPPED);
+    switch (N) {
+        case N: return LIMIT;
+        default: return 1;
+    }
+}

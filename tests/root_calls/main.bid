@@ -1,0 +1,9 @@
+implement api.T.get() => n;
+var api = import("api");
+implement api.T.init(x) => n = x;
+var Factory() => {
+    var n = Factory::make();
+    var static make() => 42;
+}
+var t = api.T(Factory().n);
+var main() => t.get();

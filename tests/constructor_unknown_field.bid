@@ -1,0 +1,8 @@
+var Box() => {
+    var value = 0;
+    var init(number) => { missing = number; }
+}
+var main() => {
+    var box = Box(1);
+    return box.value;
+}

@@ -1,0 +1,25 @@
+var Counter() => {
+    var n = 0;
+    var init(start) => {
+        n = start;
+        print("base ");
+    }
+    var next() => { n++; return n; }
+    var label() => "counter";
+    var static unit() => 1;
+}
+
+var Meter() extends Counter => {
+    var initial = n;
+    var init(start) => { print("meter\n"); }
+    var label() => "meter";
+}
+
+var Detailed() extends Meter => {}
+
+var main() => {
+    var x = 41;
+    var m = Detailed(x++);
+    print("{str}: {num} + {num} = {num}\n", m.label(), m.initial, Detailed::unit(), m.next());
+    return x == 42 ? 0 : 1;
+}

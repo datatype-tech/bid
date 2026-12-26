@@ -1,0 +1,30 @@
+var std = import("std");
+var c = import("std.collections");
+var main() => {
+    var twice = std.result((x) => x * 2);
+    if (twice.value(21) != 42) return 5;
+    var m = c.map();
+    m.put("a", "1");
+    m.put("b", "2");
+    var saved = m.snapshot();
+    for (var key in m) {
+        print(key + m.get(key));
+        m.remove(key);
+    }
+    if (saved.length() != 2 || m.length() != 0) return 1;
+    var s = c.set();
+    s.add("a");
+    s.add("a");
+    if (!s.has("a") || s.length() != 1) return 2;
+    var xs = c.doubles();
+    xs.push(std.math.sqrt(9));
+    var result = std.result(xs.get(-1));
+    var good = std.result(xs.get(0));
+    if (result.ok || result.error == "" || !good.ok || good.value != 3.0) return 3;
+    var flags = c.bools();
+    flags.push(false);
+    flags.set(0, true);
+    for (var flag in flags) if (!flag) return 4;
+    print(" done\n");
+    return 0;
+}

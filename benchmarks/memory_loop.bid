@@ -1,0 +1,15 @@
+var c = import("std.collections");
+
+var add(items, n) => { items.push(n); }
+
+var main() => {
+    var sum = 0;
+    for (var i = 0; i < 1000000; i++) {
+        var xs = c.numbers();
+        var alias = xs;
+        add(alias, 1);
+        for (var x in xs) sum += x;
+    }
+    if (sum != 1000000) return 1;
+    return 0;
+}

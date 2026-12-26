@@ -1,0 +1,8 @@
+var model = import("models.animal");
+var methods = import("animal_impl");
+
+var main() => {
+    var pet = model.Animal("Milo");
+    print("{str}: ", model.Animal::category());
+    pet.speak();
+}

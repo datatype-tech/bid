@@ -1,0 +1,85 @@
+var std = import("std");
+var io = import("std.io");
+var fs = import("std.fs");
+var path = import("std.path");
+var time = import("std.time");
+var random = import("std.random");
+var net = import("std.net");
+var process = import("std.process");
+
+var main() => {
+    if (io.read_line() != "你好🙂") return 1;
+    var input = io.stdin();
+    if (io.read(input) != "" || !std.ok() || !io.eof(input)) return 2;
+    if (io.close(input) || std.ok()) return 3;
+    if (!io.write("a") || !io.put(io.stdout(), "b") || !io.flush(io.stdout())) return 4;
+    if (!io.write_error("c") || !io.put(io.stderr(), "d")) return 5;
+
+    if (!path.is_absolute(fs.cwd())) return 6;
+    if (path.normalize("/a/../..//b/.") != "/b") return 7;
+    if (path.join("../../a", "../c") != "../../c") return 8;
+    if (path.join("a", "/b") != "/b" || path.normalize("a/..") != ".") return 9;
+    var dir = "test dir";
+    var file = path.join(dir, "测试.bidtext");
+    if (path.dirname(file) != dir || path.basename(file) != "测试.bidtext") return 10;
+    if (fs.exists(dir) || !std.ok() || !fs.mkdir(dir) || !fs.is_dir(dir)) return 11;
+    if (fs.mkdir(dir) || std.ok() || std.error() == "") return 12;
+    if (!fs.write(file, "abc") || !fs.append(file, "🙂") || fs.read(file) != "abc🙂") return 13;
+    var items = fs.list(dir);
+    if (!std.ok() || items.length() != 1 || items.get(0) != "测试.bidtext") return 43;
+    if (fs.remove(dir) || std.ok() || !fs.rename(file, "data")) return 14;
+    if (!fs.remove(dir)) return 15;
+    var out = io.open("data", "w");
+    if (!std.ok() || !out.write("第 1 行\r\n\nlast") || !out.close()) return 16;
+    if (io.put(out, "x") || std.ok() || io.close(out) || std.ok()) return 17;
+    var stream = io.open("data", "r");
+    if (stream.read_line() != "第 1 行" || io.read(stream) != "" || io.eof(stream)) return 18;
+    if (io.read(stream) != "last" || !io.close(stream) || !fs.remove("data")) return 19;
+    if (fs.read("data") != "" || std.ok() || std.error() == "") return 20;
+    if (fs.read("invalid") != "" || std.ok()) return 21;
+    var bad = io.open("data", "bad mode");
+    if (std.ok() || io.close(bad) || std.ok()) return 22;
+
+    var before = time.monotonic();
+    if (time.now() <= 0.0 || !time.sleep(0.001) || time.monotonic() < before) return 23;
+    if (time.sleep(-1.0) || std.ok()) return 24;
+    if (time.elapsed(before) < 0.0 || !std.ok() || time.duration(1.5, 3) != 1.5) return 45;
+    if (time.elapsed(-1) != 0.0 || std.ok()) return 46;
+    if (time.duration(3, 2) != 0.0 || std.ok()) return 47;
+    random.seed(42);
+    var first = random.next();
+    random.seed(42);
+    var hex = random.secure_hex(32);
+    if (!std.ok() || hex.length() != 64) return 48;
+    for (var j = 0; j < hex.length(); j++) {
+        var digit = hex.byte_at(j);
+        if (!(digit >= '0' && digit <= '9' || digit >= 'a' && digit <= 'f')) return 49;
+    }
+    if (first != random.next()) return 25;
+    if (random.secure_hex(-1) != "" || std.ok() || std.error() == "") return 50;
+    if (random.secure_hex(0) != "" || !std.ok()) return 51;
+    for (!32) {
+        var n = random.range(-5, 9);
+        var d = random.unit();
+        if (n < -5 || n >= 9 || d < 0.0 || d >= 1.0) return 26;
+    }
+    if (random.range(2, 2) != 0 || std.ok()) return 27;
+
+    if (process.argc() != 3 || process.arg(0) == "" || process.arg(1) != "--flag") return 28;
+    var cli = process.args();
+    if (cli.length() != 2 || cli.get(1) != "a b") return 44;
+    if (process.arg(-1) != "" || std.ok()) return 29;
+    if (process.env("BID_ENV_TEST") != "hello, Bid!") return 30;
+    if (process.env("BID_NO_ENV_TEST") != "" || std.ok()) return 31;
+    var args = std.collections.strings();
+    args.push("two words; *");
+    args.push("=");
+    args.push("two words; *");
+    if (process.run("test", args) != 0 || !std.ok()) return 32;
+    if (process.run("false", std.collections.strings()) != 1 || !std.ok()) return 33;
+    if (process.run("./no-executable", args) != -1 || std.ok()) return 34;
+
+    var invalid = net.connect("127.0.0.1", 65536);
+    if (std.ok() || net.close(invalid) || std.ok()) return 42;
+    return 0;
+}

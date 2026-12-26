@@ -1,0 +1,21 @@
+var sum(items) => {
+    var total = 0;
+    for (var n in items) {
+        total += n;
+    }
+    return total;
+}
+
+var main() => {
+    var numbers = [2, 3, 5, 7];
+    var const original = sum(numbers);
+    for (var n in numbers) {
+        if (n == 2) numbers[3] = 11;
+        if (n == 3) continue;
+        print("{num} ", n);
+    }
+    print("\n{num} items, {num} -> {num}\n", numbers.length(), original, sum(numbers));
+
+    for (var word in ["Hello", "Bid"])
+        print("{str}!\n", word);
+}

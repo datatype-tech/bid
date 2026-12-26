@@ -1,0 +1,17 @@
+define("REAL", true ? 9 : 1.5);
+var choose(flag, a, b) => flag ? a : b;
+var main() => {
+    var n = 0;
+    var xs = [1, 2.5, 3];
+    xs[0] += 2;
+    var value = 0.0;
+    value = 1;
+    value += 2;
+    var y = choose(true, 7, 8.5);
+    var z = false ? 42 / 0 : 0.5;
+    if (false && [1][7] == 42) return 1;
+    var work = true ? 1.5 : n++;
+    if (n != 0 || work != 1.5) return 2;
+    print("{num} {num} {double} {double} {num}\n", xs[0], value, REAL, y, z);
+    return 0;
+}

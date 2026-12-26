@@ -1,0 +1,74 @@
+var std = import("std");
+var strings = import("std.string");
+var json = import("std.json");
+
+var main() => {
+    var text = "中😀é中";
+    if (strings.length(text) != 5 || text.bytes() != 13 || text.find("é") != 2) return 1;
+    if (text.slice(1, 4) != "😀é" || text.at(2) != "e" || text.slice(5, 5) != "") return 2;
+    if (text.replace("中", "!") != "!😀é!" || text.at(0) != "中") return 3;
+    if ("aaaaa".replace("aa", "x") != "xxa" || "世界".replace("世", "") != "界") return 4;
+    if (text.codepoint(1) != 128512 || strings.from_codepoint(128512) != "😀") return 5;
+    if (text.byte_at(3) != 240 || text.hex().from_hex() != text || "F09F9880".from_hex() != "😀") return 6;
+    if (text.find("") != 0 || text.find("z") != -1 || !std.ok()) return 7;
+    if (!text.starts_with("中😀") || !text.ends_with("中") || !text.contains("e")) return 8;
+    if ("　ÄBc\t".trim().lower().upper() != "ÄBC" || "你".concat("好").repeat(2) != "你好你好") return 9;
+    if (text.slice(-1, 0) != "" || std.ok() || std.error() == "") return 10;
+    if (text.slice(4, 1) != "" || std.ok()) return 11;
+    if (text.at(5) != "" || std.ok()) return 12;
+    if (text.replace("", "z") != "" || std.ok()) return 13;
+    if (strings.from_codepoint(55296) != "" || std.ok()) return 14;
+    if (text.repeat(-1) != "" || std.ok()) return 15;
+    for (var invalid in ["ff", "GG", "1", "00", "c080", "eda080", "f09f"]) {
+        if (strings.from_hex(invalid) != "" || std.ok()) return 16;
+    }
+    print("{str}\n", std.string.replace("hello, Bid", "Bid", "world"));
+
+    var doc = json.parse(" {\"\\u540d\": [true, -12, 1.20e+3, null, \"\\uD83D\\uDE00\"], \"x\": \"a\\u0000b\"} ");
+    if (!std.ok() || json.error_offset() != -1 || doc.kind() != "object") return 17;
+    if (doc.length() != 2 || doc.key(0) != "名") return 18;
+    var items = json.get(doc, "名");
+    if (json.length(items) != 5 || !json.boolean(json.at(items, 0))) return 19;
+    if (items.at(1).integer() != -12 || items.at(2).number() != 1200.0) return 20;
+    if (items.at(3).kind() != "null" || items.at(4).string() != "😀") return 21;
+    if (doc.get("x").string() != "" || std.ok()) return 22;
+    print("{str}\n", json.encode(doc));
+    if (json.quote("\"\\\n") != "\"\\\"\\\\\\u000a\"") return 23;
+    var empty = json.array();
+    var arr = empty.append(json.null()).append(json.from_number(2.5));
+    arr = json.append(arr, json.from_integer(42)).append(json.from_bool(false));
+    var obj = json.object().put("key", json.from_string("old"));
+    var updated = obj.put("key", json.from_string("新")).put("list", arr);
+    if (obj.get("key").string() != "old" || empty.length() != 0) return 24;
+    print("{str}\n", updated.encode());
+
+    var bad = json.parse("[0,]");
+    if (std.ok() || json.error_offset() != 3 || !std.error().contains("byte 3")) return 25;
+    if (bad.kind() != "" || std.ok()) return 26;
+    var invalid_json = ["", "01", "+1", ".1", "1.", "1e+", "NaN", "null true", "[1 2]", "{\"x\":1,}",
+                        "\"\\x\"", "\"\\ud800\"", "\"\\udc00\"", "\"\\u12\"", "\"\n\""];
+    for (var source in invalid_json) {
+        json.parse(source);
+        if (std.ok() || json.error_offset() < 0) return 27;
+    }
+    json.parse("[".repeat(129).concat("]".repeat(129)));
+    if (std.ok() || json.error_offset() != 128) return 28;
+    doc.get("missing");
+    if (std.ok()) return 29;
+    arr.at(-1);
+    if (std.ok()) return 30;
+    arr.string();
+    if (std.ok()) return 31;
+    json.parse("1e999").number();
+    if (std.ok()) return 32;
+    json.parse("9223372036854775808").integer();
+    if (std.ok()) return 33;
+    var repeated = json.parse("{\"a\":1,\"a\":2}");
+    if (repeated.get("a").integer() != 2 || repeated.length() != 2) return 34;
+    if (repeated.put("a", json.null()).length() != 1) return 35;
+    var failure = std.result(json.parse("[]!"));
+    var success = std.result(json.parse("[]"));
+    if (failure.ok || !failure.error.contains("byte 2") || !success.ok) return 36;
+    if (success.value.length() != 0 || json.error_offset() != -1) return 37;
+    return 0;
+}

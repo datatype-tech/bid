@@ -1,0 +1,84 @@
+const std = import("std");
+const limit = 1000000;
+
+@noOptimize
+@tailrec
+var count(n, a, b) => n == 0 ? a : count(n - 1, b + 1, a + 1);
+
+@tailrec
+var select(n, x, y) => {
+    return select(n - 1, y, x) if n > 0;
+    return x + y;
+}
+
+@tailrec
+var roll(n, total, previous) => {
+    return total if n == 0;
+    var next = std.collections.numbers();
+    next.push(n - 1);
+    var alias = next;
+    return roll(n - 1, total * 10 + previous.get(0), alias);
+}
+
+@tailrec
+var last(n) => {
+    if (n > 0) return last(n - 1);
+    {
+        const n = "done";
+        return n;
+    }
+}
+
+var fib(n) => n < 2 ? n : fib(n - 1) + fib(n - 2);
+var odd(n) => n > 0 ? even(n - 1) : false;
+var even(n) => n == 0 ? true : odd(n - 1);
+var work() => fib(10);
+@tailrec
+var capture(n) => n == 0 ? (() => n) : capture(n - 1);
+var reverse(n) => n > 0 ? reverse(n - 1) : (() => n + 1);
+
+var Base() => { var init() => {} }
+var Child() extends Base => {
+    var number = 0;
+    var init(start) => { number = start; }
+    @tailrec
+    var get(n) => n > 0 ? this.get(n - 1) : number;
+}
+
+var visits = 0;
+var visit(n) => {
+    return if n == 0;
+    visits++;
+    visit(n - 1);
+}
+
+var main() => {
+    if (count(limit, 0, 0) != limit || count(3, 11, 22) != 25) return 1;
+    if (select(1000, 18, 24) != 42 || select(10, 2.5, 0.5) != 3.0) return 2;
+    if (last(10) != "done" || !even(42) || !odd(7)) return 3;
+    if (Child(42).get(limit) != 42) return 4;
+    var first = std.collections.numbers();
+    first.push(6);
+    if (roll(6, 0, first) != 654321) return 5;
+    var step = 2;
+    @tailrec
+    var local(n, total) => n == 0 ? total : local(n - 1, total + step);
+    if (local(limit, 0) != limit * 2) return 6;
+    var job = std.thread.spawn(work);
+    var second = std.thread.spawn(() => fib(step + 8));
+    if (job.join() != 55 || second.join() != 55) return 7;
+    visit(10);
+    if (visits != 10) return 8;
+    var sum = 0;
+    for (const i in 1..=20) {
+        continue if i % 2 == 0;
+        break if i > 7;
+        sum += i;
+    }
+    if (sum != 16) return 9;
+    return visits++ if false;
+    return 10 if visits != 10;
+    return 11 if capture(10)() != 0 || reverse(10)() != 1;
+    print("ok\n");
+    return 0;
+}

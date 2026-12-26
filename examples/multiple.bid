@@ -1,0 +1,24 @@
+var Left() => {
+    var a = 1;
+    var init(x) => { a = x; }
+    var get() => a;
+}
+var Right() => {
+    var b = 2;
+    var init(x) => { b = x + 1; }
+    var next() => b++;
+}
+var Pair() extends Left, Right => {
+    var total = a + b;
+    var init(x) => { a++; b++; }
+    var get() => super.get() + b;
+}
+var Both() extends Pair => { var different() => b - a; }
+@interface var Next() => { var next(); }
+var main() => {
+    var x = 20;
+    var both = Both(x++);
+    print("{num} {num} {num} {num} {num} {num}\n", x, both.get(), both.total, both.different(), both.next(), both.b);
+    var f = both.next;
+    print("{num} {num} {num}\n", f(), f(), Next(both).next());
+}

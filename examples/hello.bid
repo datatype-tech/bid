@@ -1,0 +1,6 @@
+var std = import("std");
+
+var main() => {
+    var const name = "Bid";
+    std.io.printf("Hello, {str}!\n", name);
+}

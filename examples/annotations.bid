@@ -1,0 +1,28 @@
+define("BASE", 6 * 7);
+define("FORMAT", "{str}: {num}\n");
+
+@annotation
+var log(message, action) => {
+    print("{str} ", message);
+    action("Bid");
+}
+
+@log("start")
+var greet(name) => print("hello, {str}\n", name);
+
+var Tools() => {
+    var Hooks() => {
+        @annotation
+        var static twice(action) => action() + action();
+    }
+}
+
+@Tools.Hooks.twice
+@optimize("O2")
+var score() => BASE / 2;
+
+@noOptimize
+var main() => {
+    greet("world");
+    print(FORMAT, "score", score());
+}

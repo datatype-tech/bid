@@ -1,0 +1,28 @@
+var Box() => {
+    var value = 3;
+    var twice = value * 2;
+
+    var init(value) => {
+        value = value;
+        this.twice = this.value * 2;
+    }
+    var reset(value) => {
+        this.value = value;
+    }
+    var get() => value;
+    var static make(n) => Box(n);
+}
+
+var Pair() => {
+    var first = 10;
+    var second = first + 1;
+}
+
+var main() => {
+    var a = Box::make(20 + 1);
+    var b = a;
+    b.reset(-2);
+    var pair = Pair();
+    print("{num} {num} {num} {num}\n", a.get(), a.twice, b.get(), pair.second);
+    return a.twice == 42 ? a.get() : 0;
+}

@@ -1,0 +1,95 @@
+var c = import("std.collections");
+
+var local_work(n) => {
+    if (n == 0) return 0;
+    var sum = 0;
+    for (var i = 0; i < n; i++) {
+        var xs = c.numbers();
+        if (xs.length() != 0) return -1;
+        if (i == 1) continue;
+        for (var j = 0; j <= i; j++) xs.push(j);
+        sum += xs.get(i);
+        if (i == 64) break;
+    }
+    return sum;
+}
+
+var keep(n) => {
+    var xs = c.numbers();
+    xs.push(n);
+    return xs;
+}
+
+var alias(n) => {
+    var xs = c.numbers();
+    var other = xs;
+    other.push(n);
+    return other;
+}
+
+var capture(n) => {
+    var xs = c.numbers();
+    xs.push(n);
+    return () => xs.get(0);
+}
+
+var recurse(n) => {
+    var xs = c.numbers();
+    xs.push(n);
+    if (n == 0) return xs.get(0);
+    var inner = recurse(n - 1);
+    return xs.get(0) + inner;
+}
+
+var main() => {
+    var a = keep(42);
+    var b = alias(43);
+    var f = capture(44);
+    if (local_work(0) != 0 || local_work(100) != 2079 || recurse(20) != 210) return 1;
+    if (a.get(0) != 42 || b.get(0) != 43 || f() != 44) return 2;
+    var saved = c.numbers();
+    for (var i = 0; i < 5; i++) {
+        var temp = c.numbers();
+        temp.push(i);
+        if (i == 2) saved = temp;
+    }
+    if (saved.get(0) != 2) return 3;
+    var result = via_alias(83);
+    if (ranges(40) != 10660 || result.get(0) != 83) return 4;
+    return 0;
+}
+
+var add(items, n) => {
+    var other = items;
+    other.push(n);
+}
+
+var through(items, n) => {
+    if (n == 0) return items.length();
+    add(items, n);
+    return through(items, n - 1);
+}
+
+var retain(items) => items;
+var via_alias(n) => {
+    var xs = c.numbers();
+    var ys = xs;
+    add(ys, n);
+    return retain(ys);
+}
+
+var ranges(n) => {
+    var xs = c.numbers();
+    var ys = xs;
+    var move = 0;
+    var edit = () => n;
+    for (var i = 0; i < edit(); i++) {
+        xs.clear();
+        if (through(ys, i) != i) return -1;
+        for (var x in xs) {
+            ys.clear();
+            move += x;
+        }
+    }
+    return move;
+}

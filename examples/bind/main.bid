@@ -1,0 +1,5 @@
+var calc = import("calc");
+
+var main() => {
+    print("{num} {double}\n", calc.add(19, 23), calc.add_real(2.0, 0.5));
+}

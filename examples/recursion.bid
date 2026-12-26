@@ -1,0 +1,29 @@
+// The recursive case and base case can appear in either order.
+var factorial(n) => n < 2 ? 1 : n * factorial(n - 1);
+
+var fibonacci(n) => {
+    var a = 0;
+    var b = 1;
+    for (i in 0..n) {
+        const next = a + b;
+        a = b;
+        b = next;
+    }
+    return a;
+}
+
+@tailrec
+var advance(n, a, b) => {
+    return a if n <= 0;
+    return advance(n - 1, b, a + b);
+}
+
+var even(n) => n == 0 ? true : odd(n - 1);
+var odd(n) => n > 0 ? even(n - 1) : false;
+
+var main() => {
+    const n = 10;
+    print("6! = {num}\n", factorial(6));
+    print("F({num}) = {num}, {num}\n", n, fibonacci(n), advance(n, 0, 1));
+    print("even({num}) = {bool}\n", n, even(n));
+}

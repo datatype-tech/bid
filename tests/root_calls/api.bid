@@ -1,0 +1,5 @@
+var T() => {
+    var n = 1;
+    var init(x);
+    var get();
+}

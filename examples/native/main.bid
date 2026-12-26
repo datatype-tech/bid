@@ -1,0 +1,5 @@
+var arithmetic = import("arithmetic");
+
+var main() => {
+    print("{num}\n", arithmetic.add(19, 23));
+}

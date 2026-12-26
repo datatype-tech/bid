@@ -1,0 +1,8 @@
+var main() => {
+    var bytes = [byte(255), byte(1)];
+    var c = char('🙂');
+    var n = null;
+    if (bytes[0] <= bytes[1] || num(bytes[0]) != 255 || num(c) != 128578 || n != null) return 1;
+    print("{byte} {char} {char} {null}\n", bytes[0], c, char(0), n);
+    return 0;
+}

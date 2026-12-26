@@ -1,0 +1,7 @@
+var Box() => {
+    var value = 17;
+}
+var main() => {
+    var box = Box();
+    return box.value;
+}

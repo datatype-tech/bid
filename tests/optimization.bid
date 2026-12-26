@@ -1,0 +1,26 @@
+@noOptimize
+var raw(x) => { var y = x + 0; return y + 0; }
+
+@inline
+@hot
+@optimize("O1")
+var small(x) => x + 0;
+
+@optimize("O2")
+@noInline
+var fold(x) => { var y = x + 0; return y; }
+
+@optimize("O3")
+var speed(x) => x + 0;
+
+@optimize("Os")
+var mini(x) => x + 0;
+
+@optimize("Oz")
+var tiny(x) => x + 0;
+
+@cold()
+@noInline
+var report(x) => print(x);
+
+var main() => report(tiny(mini(speed(fold(small(raw(42)))))));

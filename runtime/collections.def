@@ -1,0 +1,33 @@
+BID_ALIAS(collections, list, create, l, "")
+BID_ALIAS(collections, strings, create, l, "")
+BID_ALIAS(collections, numbers, create, a, "")
+BID_ALIAS(collections, doubles, create, r, "")
+BID_ALIAS(collections, bools, create, t, "")
+BID_ALIAS(collections, map, create, m, "")
+BID_ALIAS(collections, set, create, k, "")
+#define COLLECTION(code) \
+    BID_API(collections, length, i, #code) \
+    BID_API(collections, clear, v, #code) \
+    BID_API(collections, snapshot, code, #code)
+#define SEQUENCE(code, element, suffix) \
+    COLLECTION(code) \
+    BID_ALIAS(collections, push, push_##suffix, b, #code #element) \
+    BID_ALIAS(collections, get, get_##suffix, element, #code "I") \
+    BID_ALIAS(collections, set, set_##suffix, b, #code "I" #element)
+SEQUENCE(l, s, str)
+SEQUENCE(a, I, num)
+SEQUENCE(r, d, real)
+SEQUENCE(t, b, bool)
+COLLECTION(m)
+COLLECTION(k)
+#undef SEQUENCE
+#undef COLLECTION
+BID_API(collections, put, b, "mss")
+BID_API(collections, get, s, "ms")
+BID_API(collections, add, b, "ks")
+BID_API(collections, has, b, "ms")
+BID_API(collections, has, b, "ks")
+BID_API(collections, remove, b, "ms")
+BID_API(collections, remove, b, "ks")
+BID_ALIAS(collections, key, get_str, s, "mI")
+BID_ALIAS(collections, key, get_str, s, "kI")

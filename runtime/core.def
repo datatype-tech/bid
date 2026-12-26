@@ -1,0 +1,7 @@
+BID_API(std, ok, b, "")
+BID_API(std, error, s, "")
+BID_API(std, clear_error, v, "")
+BID_API(test, assert, v, "bs")
+BID_API(test, register, v, "sc")
+BID_API(test, report, i, "")
+BID_ALIAS(test, run, report, i, "")

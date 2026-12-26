@@ -1,0 +1,31 @@
+@interface
+var Counter() => {
+    var next();
+}
+@interface
+var Transform() => { var call(x); }
+var A() => {
+    var n = 0;
+    var next() => n++;
+    var static twice(x) => x * 2;
+}
+var B() extends A => {
+    var next() => super.next() + 10;
+}
+var show(c) => print("{num} ", c.next());
+var main() => {
+    var a = A();
+    var b = B();
+    var c = Counter(a);
+    show(c);
+    show(c);
+    c = Counter(b);
+    show(c);
+    var next = b.next;
+    print("{num} {num} ", next(), next());
+    var f = Transform(A::twice);
+    print(f(21));
+    var base = 42;
+    f = Transform((n) => base + n);
+    print(" {num}\n", f.call(1));
+}

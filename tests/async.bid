@@ -1,0 +1,27 @@
+var std = import("std");
+var net = import("std.net");
+
+var main() => {
+    var bad = net.connect_async("invalid", 80);
+    if (!std.ok() || !bad.poll() || !std.ok()) return 1;
+    var result = std.result(bad.await);
+    if (result.ok || result.error == "") return 2;
+    if (bad.poll() || std.ok()) return 3;
+    var socket = result.value;
+    var read = socket.receive_async(10);
+    if (!read.cancel() || read.cancel()) return 4;
+    if (read.await != "" || std.ok()) return 5;
+    if (socket.send_async("hi").await || std.ok()) return 6;
+    var pending = net.accept_async(socket);
+    var alias = pending;
+    if (!pending.poll()) return 7;
+    var peer = alias.await();
+    if (std.ok()) return 8;
+    var again = pending.await;
+    if (std.ok() || std.error() != "future already consumed") return 9;
+    var cancelled = net.connect_async("127.0.0.1", 80);
+    if (!cancelled.cancel()) return 10;
+    var never = cancelled.await;
+    if (std.ok() || std.error() != "async network: future cancelled") return 11;
+    return 0;
+}

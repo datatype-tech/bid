@@ -1,0 +1,27 @@
+var io = import("std.io");
+
+var Counter() => {
+    var value = 0;
+
+    var init(start) => {
+        value = start < 0 ? 0 : start;
+    }
+
+    var advance(step) => {
+        value += step;
+        return value;
+    }
+
+    var static limit() => 3;
+}
+
+var main() => {
+    var left = Counter(1 + 1);
+    var right = Counter(-1);
+
+    for (!Counter::limit()) {
+        io.printf("{num} / {num}\n", left.advance(2), right.advance(1));
+    }
+
+    print("total = {num}\n", left.value + right.value);
+}

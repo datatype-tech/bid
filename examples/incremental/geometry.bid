@@ -1,0 +1,1 @@
+var square(side) => side * side;

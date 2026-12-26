@@ -1,0 +1,6 @@
+var Animal() => {
+    var name = "";
+    var init(name);
+    var speak();
+    var static category();
+}

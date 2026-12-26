@@ -1,0 +1,34 @@
+var calls = 0;
+
+var touch() => {
+    calls++;
+    return true;
+}
+
+var main() => {
+    var n = 3;
+    var total = 0;
+    for (!n) {
+        total += n;
+        n--;
+    }
+    for (var i = 0; i < 8; i++) {
+        if (i == 2) continue;
+        if (i == 4) break;
+        total += i;
+    }
+    while (n < 2) n++;
+    do {
+        n--;
+    } while (n > 1);
+
+    if (false && touch()) total = 0;
+    if (true || touch()) total += n;
+    var ok = total == 11 ? touch() : false;
+    {
+        var total = 100;
+        print("{num} ", total);
+    }
+    print("{num} {bool} {num}\n", total, ok, calls);
+    return total;
+}

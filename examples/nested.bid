@@ -1,0 +1,21 @@
+var Workspace() => {
+    var Tools() => {
+        var Counter() => {
+            var n = 0;
+            var next() => { n++; return n; }
+            var reader() => () => this.n;
+            var static label() => "count";
+        }
+    }
+}
+
+var main() => {
+    var a = Workspace();
+    var b = Workspace();
+    a.Tools.Counter.next();
+    var saved = a.Tools.Counter.reader();
+    a.Tools.Counter.next();
+    var fresh = Workspace.Tools.Counter();
+    print("{str}: {num} {num} {num} {num}\n", Workspace.Tools.Counter::label(),
+          saved(), a.Tools.Counter.n, b.Tools.Counter.n, fresh.next());
+}

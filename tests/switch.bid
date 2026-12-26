@@ -1,0 +1,21 @@
+var describe(n) => {
+    switch (n) {
+        case -1: return "negative";
+        case 0: return "zero";
+        default: return "other";
+    }
+}
+
+var main() => {
+    var total = 0;
+    for (var i in [0, 1, 2, 3]) {
+        switch (i) {
+            case 0: continue;
+            case 1: total += 10;
+            case 2: total += 1; break;
+            default: total += 20;
+        }
+        total += 100;
+    }
+    print("{str} {str} {str} {num}\n", describe(-1), describe(0), describe(9), total);
+}

@@ -1,0 +1,16 @@
+var std = import("std");
+var math = import("std.math");
+
+var main() => {
+    if (math.abs(-42) != 42 || math.min(42, 2) != 2 || math.max(2, 42) != 42) return 1;
+    if (math.min(1.5, 2) != 1.5 || math.max(0, 2.5) != 2.5) return 2;
+    if (math.floor(-1.2) != -2.0 || math.ceil(1.5) != 2.0) return 3;
+    if (math.round(-2.5) != -3.0 || math.trunc(-1.9) != -1.0) return 4;
+    if (math.abs(math.sin(math.PI)) > 1e-12 || math.cos(0) != 1.0 || math.tan(0) != 0.0) return 5;
+    if (math.abs(math.log(math.e) - 1.0) > 1e-12 || math.exp(0) != 1.0) return 6;
+    var bad = std.result(math.sqrt(-1));
+    if (bad.ok || math.finite(bad.value) || bad.error == "") return 7;
+    std.clear_error();
+    if (!std.ok() || std.error() != "" || bad.ok) return 8;
+    return 0;
+}

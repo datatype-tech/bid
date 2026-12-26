@@ -1,0 +1,12 @@
+var model = import("models.animal");
+var io = import("std.io");
+
+implement model.Animal.init(label) => {
+    this.name = label;
+}
+
+implement model.Animal.speak() => {
+    io.printf("{str} says hello!\n", name);
+}
+
+implement model.Animal::category() => "animal";

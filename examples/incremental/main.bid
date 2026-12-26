@@ -1,0 +1,7 @@
+var geometry = import("geometry");
+var units = import("units");
+
+var main() => {
+    var area = geometry.square(5);
+    print("{num} cm²\n", units.to_square_cm(area));
+}

@@ -1,0 +1,27 @@
+var Settings() => { var limit = 42; }
+
+var App() => {
+    var Options() extends Settings => {
+        var get() => limit;
+    }
+}
+
+var Base() => {
+    var a = 3;
+    var init() => { a *= 2; }
+    var get() => a;
+}
+
+var Child() extends Base => {
+    var b = a;
+    var init(n) => { b += n; }
+    var sum() => this.get() + b;
+}
+
+var main() => {
+    var first = App();
+    var second = App();
+    first.Options.limit = 7;
+    var c = Child(30);
+    print("{num} {num} {num}\n", first.Options.get(), second.Options.get(), c.sum());
+}

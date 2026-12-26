@@ -1,0 +1,28 @@
+var std = import("std");
+var net = import("std.net");
+
+var main() => {
+    var listener = net.listen("127.0.0.1", 0);
+    if (!std.ok()) {
+        var reason = std.error();
+        print(reason);
+        if (reason == "listen: Operation not permitted" || reason == "listen: Permission denied") return 77;
+        return 1;
+    }
+    var incoming = listener.accept_async();
+    if (incoming.poll()) return 2;
+    var client = net.connect_async("127.0.0.1", listener.port()).await;
+    if (!std.ok()) return 3;
+    var peer = incoming.await;
+    if (!std.ok()) return 4;
+    var message = peer.receive_async(6);
+    if (message.poll()) return 5;
+    if (!client.send_async("你好").await) return 6;
+    var text = message.await;
+    if (text != "你好") return 7;
+    print("{str}\n", text);
+    var idle = peer.receive_async(1);
+    if (idle.poll() || !idle.cancel()) return 8;
+    if (!client.close() || !peer.close() || !listener.close()) return 9;
+    return 0;
+}

@@ -1,0 +1,12 @@
+// A field is initialized first; init then transfers the argument to it.
+var Box() => {
+    var value = 0;
+    var init(number) => {
+        value = number;
+    }
+}
+
+var main() => {
+    var box = Box(42);
+    return box.value;
+}

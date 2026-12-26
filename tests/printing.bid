@@ -1,0 +1,10 @@
+var io = import("std").io;
+var main() => {
+    var name = "中文🙂";
+    import("std.io").printf("{str} {num} ", name, name.length());
+    import("std").io.printf("{{{bool}}} ", name == "中文🙂");
+    io.printf("100% %d %s ");
+    var literal = "{num}";
+    print(literal);
+    print("\n");
+}

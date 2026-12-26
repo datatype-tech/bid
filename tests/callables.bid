@@ -1,0 +1,27 @@
+var identity(x) => x;
+var apply(f, x) => f(x);
+var make(value) => () => value;
+var wrap(f) => (x) => f(f(x));
+
+var main() => {
+    var add = (x) => x + 1;
+    var add2 = wrap(add);
+    var items = [1, 2, 3];
+    var read = (i) => items[i];
+    items[2] = 100;
+    var text = make("Bid");
+    var number = make(3.5);
+    var snapshot = make(5);
+    snapshot = make(103);
+    var io = import("std.io");
+    var show = (name) => io.printf("Hello, {str}!\n", name);
+    show(apply(identity, text()));
+    print("{double} {num} {num}\n", number(), add2(3), read(2));
+    var mapped = identity(add2);
+    var sum = 0;
+    for (var item in items) {
+        var current = () => item;
+        sum += current();
+    }
+    return sum == snapshot() ? mapped(40) : 1;
+}
