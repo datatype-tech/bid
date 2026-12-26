@@ -23,7 +23,7 @@
 | 编译期能力 | 支持常量宏、注解处理函数、函数级优化策略、内联和调用频率标记。宏作用域和注解叠加顺序暂定 | [注解与宏](06-metaprogramming.md) |
 | 运行时 | 使用线程内存池。编译器能对部分局部集合和遍历快照安排复用与释放，其他分配仍可能存活至线程结束 | [运行时](09-runtime.md)、[内存分析](11-memory.md) |
 | 并发 | 支持受约束的工作线程、原子整数和异步 TCP。`.await` 仅用于受支持的网络操作 | [标准库](07-standard-library.md)、[线程与异步网络](concurrency.md) |
-| 原生库 | 支持按签名直接调用 C ABI 函数、生成 C++ 适配模块及 Linux 运行时动态加载。Windows x64 交叉链接限于无需 Bid 的 POSIX 运行时的程序 | [原生调用](native.md)、[模块生成器](native-bind.md)、[动态加载](ffi.md) |
+| 原生库 | 支持按签名直接调用 C ABI 函数、生成 C++ 适配模块及 Linux 运行时动态加载。可导出 Linux、Windows 和 macOS 动态库及独立 Wasm 模块，非 Linux 目标最终链接限于无需 Bid POSIX 运行时的程序 | [目标平台](targets.md)、[原生调用](native.md)、[模块生成器](native-bind.md)、[动态加载](ffi.md) |
 | 工具链 | 支持语义检查、JIT、AOT、编译缓存和可选的模块级增量构建。缓存命中取决于目标、选项及语义依赖 | [编译器与工具链](10-toolchain.md)、[命令行](cli.md) |
 
 ## 尚未定案的问题

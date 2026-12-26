@@ -79,7 +79,15 @@ This prints `42`. See [native linking](docs/native.md), [binding generation](doc
 
 The compiler caches results for supported Linux file-based builds. Use `--cache-info` to inspect reuse and `--no-cache` to disable it. `--incremental` enables optional module-level incremental builds. See the [toolchain guide](docs/10-toolchain.md) and [command-line reference](docs/cli.md).
 
-The runtime targets Linux. Windows x64 cross-compilation from Linux supports a subset of programs that do not require the POSIX runtime. The [native linking guide](docs/native.md) describes the restrictions. Performance results and measurement conditions are recorded in [benchmarks](benchmarks/README.md).
+From Linux, target Linux x64 or ARM64, Windows x64, macOS ARM64 or x64, and WebAssembly. Use `--shared` to publish top-level `export` functions as a shared library or a standalone Wasm module.
+
+```sh
+./build/bid build --shared --num32 -O2 examples/shared/math.bid -o build/math.so
+./build/bid run examples/shared/main.bid --link build/math.so
+./build/bid build --target wasm --shared --num32 examples/shared/math.bid -o build/math.wasm
+```
+
+The Linux example prints `42 120`. Linux supports the full Bid runtime. Other targets currently require code that links without the Bid POSIX runtime. See [targets and shared libraries](docs/targets.en.md) for toolchains, ABI rules, Windows and macOS examples, and WASI and JavaScript usage. Performance results and measurement conditions are recorded in [benchmarks](benchmarks/README.md).
 
 ## License
 

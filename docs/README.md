@@ -42,6 +42,7 @@
 | [命令行参考](cli.md) | 输入输出、运行参数、目标平台、优化选项和退出状态 |
 | [读懂编译错误](diagnostics.md) | 按诊断信息定位语法、类型、数组、闭包与原生符号问题 |
 | [编译器与工具链](10-toolchain.md) | 代码生成、位码缓存、增量构建、失效条件与复测方法 |
+| [目标平台与动态库](targets.md) | Linux、Windows、macOS、Wasm、导出函数、运行时与交叉编译 |
 | [原生链接](native.md) | `std.native`、Linux 静态库与共享库、LLVM 位码、Windows x64 交叉链接 |
 | [生成 C/C++ 绑定模块](native-bind.md) | 编写函数清单、检查头文件、选择重载、生成可导入的 Bid 模块 |
 | [运行时动态加载](ffi.md) | 使用 `std.ffi` 打开 Linux 动态库，核对调用约定并关闭句柄 |
@@ -66,7 +67,7 @@
 
 - 语言手册描述当前编译器行为。对于可能变动的规则、已撤回的提案和未解决的问题，请查[语言设计记录](language-design.md)。
 - Bid 不使用运行时 GC。编译器能自动回收部分局部集合和遍历快照。一些动态数据仍可能保留到线程结束。外部库需自行遵守签名和内存约定。
-- 本机运行时面向 Linux。Windows x64 支持从 Linux 交叉生成部分程序，具体限制见[原生链接](native.md)。TCP 示例需要允许本机网络通信的环境。
+- 编译器运行在 Linux 上，可为 Linux、Windows、macOS 和 Wasm 生成产物。支持范围见[目标平台与动态库](targets.md)。TCP 示例需要允许本机网络通信的环境。
 - 性能数据与测量条件见[原生程序对照](../benchmarks/native.md)、[原生库调用](../benchmarks/native_calls.md)和[增量构建](../benchmarks/incremental.md)。
 
 返回[仓库说明](../README.md)。

@@ -69,4 +69,4 @@ collection index out of bounds
 
 `std.result` 只接受有返回值的表达式。它不能拦截导致程序退出的[运行时错误](09-runtime.md)，也不会自动把外部 C 函数返回的状态码翻译为 Bid 错误。
 
-本手册记录 0.5.0 的实现。平台接口按 Linux 环境说明，Windows 交叉编译可用范围见[原生链接](native.md)。
+本手册记录 0.5.0 的实现。平台接口按 Linux 环境说明，各目标的运行时支持范围见[目标平台与动态库](targets.md)。

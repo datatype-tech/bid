@@ -77,6 +77,8 @@ examples/modules/main.bid
 | `bid bc app.bid` | `bid build --emit-bc app.bid` | `app.bc` | `app.bc` |
 | `bid obj app.bid` | `bid build -c app.bid` 或 `--emit-obj` | `app.o` | `app.obj` |
 
+加上 `--shared` 后，Linux 生成 `app.so`，Windows 生成 `app.dll`，macOS 生成 `app.dylib`。macOS 普通程序默认名为 `app`。Wasm 命令和独立模块均为 `app.wasm`。完整目标列表、工具链及示例见[目标平台与动态库](targets.md)。
+
 Windows 列需额外指定 `--target windows-x64`。默认产物位于入口文件旁。从标准输入构建时，Linux 在当前目录生成 `a.out`、`main.bc` 或 `main.o`，Windows 目标则生成 `main.exe`、`main.bc` 或 `main.obj`。只有文本 IR 支持 `-o -`。直接执行 `bid app.bid` 会输出 IR，要运行文件请显式写 `run`。
 
 输出目录需已存在。编译器拒绝覆盖源码、所加载的包清单和直接链接输入，已有输出路径必须是普通文件。生成或链接失败时，旧产物仍可能存在。脚本应检查退出码后再运行新程序。
@@ -115,7 +117,8 @@ cc build/workers.o build/libbidrt.a -lm -pthread -ldl -o build/workers
 | `--link 路径` | `build`、`run` | 每次指定一个库、源码或目标文件，可重复使用 |
 | `--link 文件.bc` | `build`、`run`、`ir`、`bc`、`obj` | 合并同目标 LLVM 位码，停用缓存，与 `--incremental` 互斥 |
 | `--cxx` | Linux `build`、`run` | 用 C++ 工具链链接。直接提供 C++ 源文件时会自动选择 |
-| `--target windows-x64` | `build`、`ir`、`bc`、`obj` | 从 Linux x86-64 交叉编译，停用缓存，与 `--cxx`、`--incremental` 互斥 |
+| `--target 平台` | `build`、`ir`、`bc`、`obj` | 选择 Linux、Windows、macOS 或 Wasm 目标。交叉编译停用缓存，与 `--incremental` 互斥 |
+| `--shared` | `build`、`ir`、`bc`、`obj` | 导出入口模块的 `export` 函数，无 `main`。停用缓存，与 `--incremental` 互斥 |
 | `-q`、`--quiet` | 通用 | 隐藏创建、检查、生成成功的提示，保留诊断和程序自己的输出 |
 
 `--num32` 还会改变混合数值运算的规则，详见[数值和转换](08-syntax.md)。优化与缓存的选择见[编译器与工具链](10-toolchain.md)。原生库路径、平台限制和调用约定见[原生链接](native.md)。随项目构建的 [bid-bind](native-bind.md) 可从显式函数清单生成普通 Bid 模块。
@@ -147,6 +150,6 @@ cc build/workers.o build/libbidrt.a -lm -pthread -ldl -o build/workers
 | `cannot run 'cc'` 或 `cannot run 'c++'` | 检查当前终端的 `PATH` 和本机编译工具链 |
 | `undefined reference` | 检查 `--link` 的输入、符号名、静态库顺序。使用 C++ 时同时核对适配文件和库版本 |
 | `cache disabled` | 确认启用了文件输入和本机目标，检查 `BID_CACHE_DIR`、目录权限及是否传入了位码 |
-| `POSIX Bid runtime` | 当前 Windows 链接只支持无需该运行时的程序，详见[Windows 目标范围](native.md) |
+| `POSIX Bid runtime` | Windows、macOS 和 Wasm 最终链接仅支持无需该运行时的程序，详见[目标范围](targets.md) |
 
 更多正向和错误路径可查阅[命令行回归测试](../tests/cli.cmake)。

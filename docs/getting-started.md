@@ -118,4 +118,4 @@ bid build -O2 build/first-bid -o build/receipt && ./build/receipt
 - 想写一个完整工具，可以跟着[实战教程](tutorial.md)读取并检查 JSON 文件。
 - 想学习语言规则，从[值与类型](02-values-types.md)和[控制流](03-control-flow.md)开始。
 - 需要向程序传参、选择构建格式或查错误提示，查看[命令行参考](cli.md)。
-- Windows x64 目前支持从 Linux 交叉生成一部分程序。查看[支持的目标与链接输入](native.md)。
+- 从 Linux 交叉构建 ARM64、Windows、macOS 和 Wasm 产物，或导出动态库时，请查看[目标平台与动态库](targets.md)。

@@ -15,7 +15,7 @@
 | 内存规划 | [memory_plan.c](../src/memory_plan.c) | 沿别名和直接调用追踪集合的使用情况，安排局部存储复用和释放，见[编译期内存分析](11-memory.md) |
 | 代码生成 | [codegen.c](../src/codegen.c) | 用 LLVM C API 生成入口、根初始化、可达函数和必要的库调用，合并模块 IR |
 | 标准库 | [library.c](../src/library.c)、[worker.c](../src/worker.c)、[runtime](../runtime) | 选择库函数签名，检查工作线程的调用链，提供 C17 运行时 |
-| 原生调用与链接 | [native.c](../src/native.c)、[bitcode.c](../src/bitcode.c)、[linux_link.c](../src/linux_link.c)、[win_link.c](../src/win_link.c) | 校验函数签名、合并位码、选择 Linux 或 Windows x64 链接器 |
+| 原生调用与链接 | [native.c](../src/native.c)、[bitcode.c](../src/bitcode.c)、[linux_link.c](../src/linux_link.c)、[win_link.c](../src/win_link.c)、[cross_link.c](../src/cross_link.c) | 校验函数签名、合并位码、选择 Linux、Windows、macOS 或 Wasm 链接器 |
 | 本机后端 | [backend.c](../src/backend.c) | 验证 IR，选择优化流水线，通过 MCJIT 运行或生成本机目标文件 |
 
 `deps` 在模块解析后列出依赖。`check` 在语义检查后结束，使用 `--lib` 可以检查没有入口的模块。`run`、`build`、`obj`、`bc` 和 `ir` 共用语义检查与代码生成。`eval` 额外打印表达式结果。调用示例和作用域规则见[模块与跨文件实现](05-modules.md)。
@@ -26,13 +26,13 @@
 
 ## 优化和目标平台
 
-默认使用本机目标，`--target windows-x64` 支持从 Linux x86-64 交叉编译。默认 `-O0` 跳过全局可选的 IR 优化流水线，其他等级使用 LLVM 18 对应的 `default<O1>`、`default<O2>`、`default<O3>`、`default<Os>` 或 `default<Oz>`。可以用[函数级注解](06-metaprogramming.md)单独调整 IR 优化策略。优化后再次验证 LLVM 模块。AOT 的链接步骤以独立参数调用目标平台的链接器，在目标目录内生成临时文件并在成功后改名。
+默认使用本机目标。[目标平台与动态库](targets.md)列出了 `--target`、`--shared` 和交叉链接工具。默认 `-O0` 跳过全局可选的 IR 优化流水线，其他等级使用 LLVM 18 对应的 `default<O1>`、`default<O2>`、`default<O3>`、`default<Os>` 或 `default<Oz>`。可以用[函数级注解](06-metaprogramming.md)单独调整 IR 优化策略。优化后再次验证 LLVM 模块。AOT 的链接步骤以独立参数调用目标平台的链接器，在目标目录内生成临时文件并在成功后改名。
 
 `bid bc` 导出 LLVM 位码。使用 [std.native](native.md) 时可通过 `--link` 按顺序链接多个文件，或在优化之前合并 `.bc`。带原生调用的 `run` 在临时目录内完成本机链接并执行，退出后删除临时程序。普通原生库改变时重新链接，Bid 目标文件仍可复用。输入位码或交叉编译时停用缓存。
 
 ## 增量编译和编译缓存
 
-在 Linux 上，文件输入的 `check`、`run`、`build`、`obj`、`bc` 和 `ir` 共用缓存。运行下面两条命令可观察同一入口和优化等级的复用。
+在 Linux 上，文件输入的 `check`、`run`、`build`、`obj`、`bc` 和 `ir` 共用缓存。交叉编译和 `--shared` 跳过读写，避免混用不同目标或入口 ABI 的产物。运行下面两条命令可观察同一入口和优化等级的复用。
 
 ```sh
 ./build/bid run examples/modules -O2 --cache-info

@@ -8,7 +8,7 @@ Bid 是一门静态类型语言，前端使用 C17，后端使用 LLVM 18 的 C 
 
 ## 快速开始
 
-在项目根目录构建。需要 CMake 3.20+、C17 编译器、用于链接 LLVM 的 C++ 工具链、LLVM 18 开发包。Ubuntu 24.04 对应的软件包是 `build-essential cmake llvm-18-dev zlib1g-dev libzstd-dev`。测试还使用 LLVM 18 的 `lli`、`llvm-as`、`llvm-dis` 和 C++17 编译器。Windows 交叉链接测试所需工具见[原生链接](docs/native.md)。
+在项目根目录构建。需要 CMake 3.20+、C17 编译器、用于链接 LLVM 的 C++ 工具链、LLVM 18 开发包。Ubuntu 24.04 对应的软件包是 `build-essential cmake llvm-18-dev zlib1g-dev libzstd-dev`。测试还使用 LLVM 18 的 `lli`、`llvm-as`、`llvm-dis` 和 C++17 编译器。各平台的链接器、运行时与可选测试工具见[目标平台与动态库](docs/targets.md)。
 
 ```sh
 cmake -S . -B build -DLLVM_DIR="$(llvm-config-18 --cmakedir)"
@@ -76,6 +76,21 @@ Linux 下，`check` 默认缓存成功结果，`run`、`build`、`obj`、`ir`、
 ```
 
 Linux 主机还可交叉链接 Windows x64 的 `.obj`、静态或导入 `.lib` 和 `.dll`。当前限于无需 POSIX 运行时的程序。可用 `--link 文件.bc` 合并同目标 LLVM 18 位码并跨模块优化。使用前请核对[支持范围和 ABI 约定](docs/native.md)以及[性能实测](benchmarks/native_calls.md)。
+
+## 跨平台构建与动态库
+
+在 Linux 上可生成 Linux x64/ARM64、Windows x64、macOS ARM64/x64 和 Wasm 产物。[示例库](examples/shared/math.bid)用 `export var` 导出函数，下面的 Linux 调用示例输出 `42 120`。
+
+```sh
+./build/bid build --shared --num32 -O2 examples/shared/math.bid -o build/math.so
+./build/bid run examples/shared/main.bid --link build/math.so
+./build/bid build --target windows-x64 --shared --num32 examples/shared/math.bid -o build/math.dll
+./build/bid build --target macos-arm64 --shared --num32 examples/shared/math.bid -o build/math.dylib
+./build/bid build --target wasm --shared --num32 examples/shared/math.bid -o build/math.wasm
+./build/bid build --target wasm32-wasi examples/hello.bid -o build/hello.wasm
+```
+
+Linux 目标可使用完整的 Bid 运行时。Windows、macOS 和 Wasm 最终链接限于无需 Bid POSIX 运行时的代码。不同目标需要相应工具链。详见[目标矩阵、导出 ABI 与运行示例](docs/targets.md)。
 
 ## 写一个程序
 
