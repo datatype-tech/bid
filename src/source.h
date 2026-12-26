@@ -2,6 +2,8 @@
 #define BID_SOURCE_H
 
 #include <setjmp.h>
+#include "target.h"
+
 #include <stdbool.h>
 #include <stddef.h>
 
@@ -15,7 +17,8 @@ typedef struct {
     bool wide;
     bool narrow;
     bool automatic;
-    bool windows;
+    TargetPlatform target;
+    bool shared;
 } Compilation;
 
 /* Files keep their own diagnostic locations and share one compilation lifetime. */

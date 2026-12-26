@@ -141,8 +141,35 @@ bool backend_compile(Backend *backend, Program *program, char optimization) {
         fputs("bid: LLVM native target unavailable\n", stderr);
         return false;
     }
-    char *triple = backend->windows ? LLVMCreateMessage("x86_64-w64-windows-gnu")
-                                    : LLVMGetDefaultTargetTriple();
+    /* The native backend was registered above. Skip other backends when
+       using a distribution of LLVM built for a subset of targets. */
+#ifdef BID_LLVM_WEBASSEMBLY
+    if (backend->target == TARGET_WASM32) {
+        LLVMInitializeWebAssemblyTargetInfo();
+        LLVMInitializeWebAssemblyTarget();
+        LLVMInitializeWebAssemblyTargetMC();
+        LLVMInitializeWebAssemblyAsmPrinter();
+    }
+#endif
+#ifdef BID_LLVM_AARCH64
+    if (backend->target == TARGET_MACOS_ARM64 || backend->target == TARGET_LINUX_ARM64) {
+        LLVMInitializeAArch64TargetInfo();
+        LLVMInitializeAArch64Target();
+        LLVMInitializeAArch64TargetMC();
+        LLVMInitializeAArch64AsmPrinter();
+    }
+#endif
+#ifdef BID_LLVM_X86
+    if (backend->target == TARGET_WINDOWS_X64 || backend->target == TARGET_MACOS_X64 ||
+        backend->target == TARGET_LINUX_X64) {
+        LLVMInitializeX86TargetInfo();
+        LLVMInitializeX86Target();
+        LLVMInitializeX86TargetMC();
+        LLVMInitializeX86AsmPrinter();
+    }
+#endif
+    const char *selected = target_triple(backend->target);
+    char *triple = selected ? LLVMCreateMessage(selected) : LLVMGetDefaultTargetTriple();
     LLVMTargetRef target;
     char *message = NULL;
     if (LLVMGetTargetFromTriple(triple, &target, &message)) {
@@ -154,7 +181,8 @@ bool backend_compile(Backend *backend, Program *program, char optimization) {
     unsigned level = optimization == 's' || optimization == 'z' ? 2u : (unsigned)(optimization - '0');
     backend->opt_level = level;
     backend->machine = LLVMCreateTargetMachine(target, triple, "generic", "",
-                                               (LLVMCodeGenOptLevel)level, LLVMRelocPIC,
+                                               (LLVMCodeGenOptLevel)level,
+                                               backend->target == TARGET_WASM32 ? LLVMRelocStatic : LLVMRelocPIC,
                                                LLVMCodeModelDefault);
     if (!backend->machine) {
         fprintf(stderr, "bid: cannot create target machine for %s\n", triple);

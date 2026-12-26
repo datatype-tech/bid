@@ -1,41 +1,14 @@
 #include "win_link.h"
+#include "link_tool.h"
 
 #include <llvm-c/Core.h>
 #include <llvm-c/IRReader.h>
 #include <llvm-c/TargetMachine.h>
-#include <errno.h>
-#include <spawn.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 #include <strings.h>
-#include <sys/wait.h>
 #include <unistd.h>
-
-extern char **environ;
-
-typedef enum { TOOL_OK, TOOL_MISSING, TOOL_FAILED } ToolResult;
-
-/* Tool lookup may fall back only if the executable is absent. Do not mask a
-   real linker diagnostic by retrying with a different C or C++ runtime. */
-static ToolResult invoke(char **args) {
-    pid_t pid;
-    int error = posix_spawnp(&pid, args[0], NULL, NULL, args, environ);
-    if (error == ENOENT) return TOOL_MISSING;
-    if (error) {
-        fprintf(stderr, "bid: cannot run '%s': %s\n", args[0], strerror(error));
-        return TOOL_FAILED;
-    }
-    int status;
-    while (waitpid(pid, &status, 0) < 0) {
-        if (errno == EINTR) continue;
-        perror(args[0]);
-        return TOOL_FAILED;
-    }
-    if (WIFEXITED(status) && WEXITSTATUS(status) == 0) return TOOL_OK;
-    fprintf(stderr, "bid: Windows x64 link failed using %s\n", args[0]);
-    return TOOL_FAILED;
-}
 
 static bool valid_input(FILE *file, const char *ext) {
     unsigned char head[64];
@@ -81,7 +54,7 @@ static const char start_ir[] =
     "define void @__main() { ret void }\n";
 
 static bool emit_support(const char *ir, char *path) {
-    const char *triple = "x86_64-w64-windows-gnu";
+    const char *triple = target_triple(TARGET_WINDOWS_X64);
     LLVMTargetRef target;
     LLVMTargetMachineRef machine = NULL;
     LLVMContextRef context = LLVMContextCreate();
@@ -130,10 +103,10 @@ static bool make_crt(char *def, char *lib, char *guard) {
     if (!write_text(def, "LIBRARY msvcrt.dll\nEXPORTS\nexit\n_write\nstrlen\nstrcmp\n"
                          "memcpy\nmemmove\nmemset\nmemcmp\nprintf\nputchar\nputs\n")) return false;
     char *args[] = {"llvm-dlltool-18", "-m", "i386:x86-64", "-d", def, "-l", lib, NULL};
-    ToolResult result = invoke(args);
+    ToolResult result = invoke_tool(args);
     if (result == TOOL_MISSING) {
         args[0] = "llvm-dlltool";
-        result = invoke(args);
+        result = invoke_tool(args);
     }
     if (result == TOOL_MISSING) {
         fputs("bid: Windows x64 linking needs MinGW-w64 or llvm-dlltool and GNU PE ld\n", stderr);
@@ -144,7 +117,9 @@ static bool make_crt(char *def, char *lib, char *guard) {
 bool win_link(Source *source, const char *dir, const char *object, const char *output,
               const char *const *inputs, size_t count) {
     char **args = allocate(source, (count + 16) * sizeof(*args));
+    bool shared = source->compilation->shared;
     size_t n = 1;
+    if (shared) args[n++] = "-shared";
     args[n++] = "-o";
     args[n++] = (char *)output;
     args[n++] = (char *)object;
@@ -175,22 +150,23 @@ bool win_link(Source *source, const char *dir, const char *object, const char *o
     args[n++] = errors;
     args[n] = NULL;
     args[0] = "x86_64-w64-mingw32-g++";
-    result = invoke(args);
+    result = invoke_tool(args);
     if (result == TOOL_MISSING) {
         args[0] = "x86_64-w64-mingw32-gcc";
-        result = invoke(args);
+        result = invoke_tool(args);
     }
-    if (result == TOOL_MISSING && make_crt(def, crt, guard) && emit_support(start_ir, startup)) {
+    const char *support = shared ? "@_fltused = global i32 0\n" : start_ir;
+    if (result == TOOL_MISSING && make_crt(def, crt, guard) && emit_support(support, startup)) {
         args[0] = "ld";
         args[n++] = "-mi386pep";
         args[n++] = "--subsystem=console";
-        args[n++] = "--entry=bid_windows_start";
+        args[n++] = shared ? "--entry=0" : "--entry=bid_windows_start";
         args[n++] = startup;
         args[n++] = crt;
         args[n++] = "-T";
         args[n++] = guard;
         args[n] = NULL;
-        result = invoke(args);
+        result = invoke_tool(args);
         if (result == TOOL_MISSING) fputs("bid: GNU PE linker 'ld' not found\n", stderr);
     }
 cleanup:

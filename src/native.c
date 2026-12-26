@@ -9,6 +9,17 @@ typedef struct NativeDecl {
     struct NativeDecl *next;
 } NativeDecl;
 
+void check_export(Program *program, Token name) {
+    if (!native_symbol(name.text)) {
+        error_at(program->source, name.at, "invalid or reserved export symbol '%s'", name.text);
+    }
+    for (NativeDecl *decl = program->native_decls; decl; decl = decl->next) {
+        if (!strcmp(decl->function.symbol, name.text)) {
+            error_at(program->source, name.at, "export '%s' conflicts with a native import", name.text);
+        }
+    }
+}
+
 static const char *literal(Source *source, Expr *expr) {
     if (expr->kind != EX_LITERAL || expr->token.kind != TK_STRING) {
         error_at(source, expr->token.at, "native symbol and signature must be string literals");

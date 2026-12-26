@@ -76,6 +76,12 @@ foreach(script IN ITEMS windows_link native bitcode diagnostics memory_plan arti
         -P "${CMAKE_CURRENT_SOURCE_DIR}/${script}.cmake")
 endforeach()
 
+foreach(case IN ITEMS targets shared linux_arm64 macos wasm)
+    add_test(NAME ${case} COMMAND ${CMAKE_COMMAND} "-DBID=$<TARGET_FILE:bid>" "-DCASE=${case}"
+        "-DLLVM_PREFIX=${LLVM_INSTALL_PREFIX}" -P "${CMAKE_CURRENT_SOURCE_DIR}/targets.cmake")
+    set_tests_properties(${case} PROPERTIES SKIP_REGULAR_EXPRESSION "Target tools unavailable")
+endforeach()
+
 set_tests_properties(windows_link PROPERTIES SKIP_REGULAR_EXPRESSION "Windows fixtures unavailable")
 
 function(network_case name source)

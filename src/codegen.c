@@ -98,8 +98,16 @@ static void runtime_guard(Generator *g, LLVMValueRef invalid, const char *messag
     LLVMBasicBlockRef ok = add_block(g, "ok");
     LLVMBuildCondBr(g->builder, invalid, fail, ok);
     LLVMPositionBuilderAtEnd(g->builder, fail);
+    Compilation *compilation = g->program->source->compilation;
+    if (compilation->shared && compilation->target == TARGET_WASM32) {
+        /* Standalone modules have no WASI stderr or process to exit. */
+        call_external(g, "llvm.trap", g->nothing, NULL, 0, 0, false);
+        LLVMBuildUnreachable(g->builder);
+        LLVMPositionBuilderAtEnd(g->builder, ok);
+        return;
+    }
     LLVMValueRef text = string(g, message);
-    if (g->program->source->compilation->windows) {
+    if (compilation->target == TARGET_WINDOWS_X64) {
         call_external(g, "bid_win_error", g->nothing, &text, 1, 1, false);
     } else {
         LLVMValueRef args[] = {LLVMConstInt(g->i32, 2, 0), text};
@@ -186,6 +194,10 @@ static LLVMValueRef runtime_call(Generator *g, const char *name, char code,
 /* The depth bound alone is insufficient for by-value arrays. Sample the
    current frame, never a caller frame, so inlining and frame elision are OK. */
 static LLVMValueRef frame_address(Generator *g) {
+    if (g->program->source->compilation->target == TARGET_WASM32) {
+        LLVMValueRef slot = stack_slot(g, g->i32, "stack.marker");
+        return LLVMBuildPtrToInt(g->builder, slot, g->i64, "stack.addr");
+    }
     const char name[] = "llvm.frameaddress";
     unsigned id = LLVMLookupIntrinsicID(name, sizeof(name) - 1);
     LLVMValueRef fn = LLVMGetIntrinsicDeclaration(g->module, id, &g->ptr, 1);
@@ -1011,7 +1023,9 @@ static void declare_function(Generator *g, Function *fn) {
     }
     LLVMTypeRef result = entry ? g->i32 : llvm_type(g, fn->result);
     LLVMTypeRef type = LLVMFunctionType(result, args, count, 0);
-    const char *name = entry ? "main" : internal_name(g, fn->decl, fn->owner);
+    const char *entry_name = g->program->source->compilation->target == TARGET_WASM32
+                                 ? "__main_void" : "main";
+    const char *name = entry ? entry_name : internal_name(g, fn->decl, fn->owner);
     LLVMValueRef value = LLVMAddFunction(g->module, name, type);
     if (entry && g->program->native_decls) {
         LLVMAttributeRef native = LLVMCreateStringAttribute(g->context, "bid.native", 10, "", 0);
@@ -1033,12 +1047,48 @@ static void declare_function(Generator *g, Function *fn) {
     g->functions[fn->index] = value;
 }
 
+/* Keep the recursion guard's hidden state out of the public C ABI. */
+static void emit_export(Generator *g, Function *fn) {
+    Source *source = g->program->source;
+    unsigned count = fn->decl->arity;
+    LLVMTypeRef *types = allocate(source, count * sizeof(*types));
+    for (unsigned i = 0; i < count; i++) types[i] = g->num;
+    LLVMTypeRef signature = LLVMFunctionType(llvm_type(g, fn->result), types, count, false);
+    const char *name = fn->decl->token.text;
+    g->current = LLVMAddFunction(g->module, name, signature);
+    if (source->compilation->target == TARGET_WINDOWS_X64) {
+        LLVMSetDLLStorageClass(g->current, LLVMDLLExportStorageClass);
+    } else if (source->compilation->target == TARGET_WASM32) {
+        const char key[] = "wasm-export-name";
+        LLVMAttributeRef attr = LLVMCreateStringAttribute(g->context, key, sizeof(key) - 1,
+                                                          name, (unsigned)strlen(name));
+        LLVMAddAttributeAtIndex(g->current, LLVMAttributeFunctionIndex, attr);
+    }
+    LLVMPositionBuilderAtEnd(g->builder, add_block(g, "entry"));
+    LLVMValueRef *args = allocate(source, (count + 2) * sizeof(*args));
+    LLVMGetParams(g->current, args);
+    if (g->program->guard_recursion) {
+        args[count++] = LLVMConstNull(g->i32);
+        args[count++] = frame_address(g);
+    }
+    LLVMValueRef scope = NULL;
+    if (g->program->runtime) {
+        scope = call_external(g, "bid_library_enter", g->ptr, NULL, 0, 0, false);
+    }
+    LLVMValueRef target = g->functions[fn->index];
+    LLVMValueRef result = LLVMBuildCall2(g->builder, LLVMGlobalGetValueType(target), target, args, count, "");
+    if (scope) call_external(g, "bid_library_leave", g->nothing, &scope, 1, 1, false);
+    if (fn->result == &type_void) LLVMBuildRetVoid(g->builder);
+    else LLVMBuildRet(g->builder, result);
+}
+
 /* Check recursive entries and interface targets. Ordinary helpers only
    forward the caller's origin and increment the logical call count. */
 static void guard_stack(Generator *g, LLVMValueRef depth) {
     LLVMValueRef frame = frame_address(g);
     LLVMValueRef limit = LLVMConstInt(g->i32, 4096, false);
-    unsigned bytes = g->program->source->compilation->windows ? 256 * 1024 : 1024 * 1024;
+    TargetPlatform target = g->program->source->compilation->target;
+    unsigned bytes = target == TARGET_WINDOWS_X64 || target == TARGET_WASM32 ? 256 * 1024 : 1024 * 1024;
     LLVMValueRef delta = LLVMBuildSub(g->builder, g->stack_origin, frame, "stack.delta");
     /* Unsigned range test for -bytes <= delta <= bytes. */
     LLVMValueRef biased = LLVMBuildAdd(g->builder, delta, LLVMConstInt(g->i64, bytes, false), "span");
@@ -1229,7 +1279,7 @@ LLVMModuleRef generate_ir(Program *program, LLVMContextRef context, NativePart *
     }
     for (Module *m = program->modules; m; m = m->next) {
         for (Stmt *s = m->roots; s; s = s->next) {
-            if (s->kind != ST_VAR || is_module(s->symbol->type)) continue;
+            if (s->kind != ST_VAR || is_module(s->symbol->type) || s->symbol->constant) continue;
             LLVMTypeRef type = llvm_type(&g, s->symbol->type);
             LLVMValueRef global = LLVMAddGlobal(g.module, type, internal_name(&g, s, NULL));
             g.slots[s->symbol->index] = global;
@@ -1244,6 +1294,7 @@ LLVMModuleRef generate_ir(Program *program, LLVMContextRef context, NativePart *
     }
     for (Function *f = program->functions; f; f = f->next) {
         if (!imports || f->decl->module->source == source) emit_function(&g, f);
+        if (f->exported) emit_export(&g, f);
     }
     LLVMDisposeBuilder(g.allocas);
     LLVMDisposeBuilder(g.builder);

@@ -1753,6 +1753,12 @@ static Stmt *declare_module(Program *program, Module *module) {
             check_macro(&c, decl);
         } else if (decl->kind == ST_VAR) {
             check_var(&c, decl);
+            if (source->compilation->shared && !is_module(decl->symbol->type)) {
+                if (!decl->is_const) {
+                    error_at(source, name.at, "shared libraries require constant globals");
+                }
+                decl->symbol->constant = fold_constant(source, decl->expr);
+            }
             /* An initializer after the import can already call these methods. */
             Module *target = decl->symbol->type->module;
             if (target) {
@@ -1799,6 +1805,34 @@ static void validate_bodies(Checker *c, Module *module) {
     }
 }
 
+/* A shared library has no Bid caller to infer parameter types from. Give
+   each public entry point one concrete num specialization. Calls inside
+   the library can still instantiate private variants at other types. */
+static void specialize_exports(Checker *c) {
+    Program *program = c->program;
+    bool found = false;
+    for (Module *m = program->modules; m; m = m->next) {
+        if (m->source != c->source) continue;
+        for (Stmt *s = m->roots; s; s = s->next) {
+            if (s->kind != ST_FUNCTION || s->object || s->visibility != VIS_EXPORT) continue;
+            Expr *args = NULL;
+            for (unsigned i = 0; i < s->arity; i++) {
+                Expr *arg = allocate(c->source, sizeof(*arg));
+                arg->type = &type_num;
+                arg->next = args;
+                args = arg;
+            }
+            Function *fn = specialize(c, s, NULL, args);
+            if (fn->result != &type_num && fn->result != &type_double && fn->result != &type_void) {
+                error_at(c->source, s->token.at, "export '%s' must return num, double or void", s->token.text);
+            }
+            fn->exported = true;
+            found = true;
+        }
+    }
+    if (!found) error_at(c->source, c->source->text, "--shared requires an 'export var' function");
+}
+
 Program *analyze(Source *source, Module *modules, bool library) {
     Program *program = allocate(source, sizeof(*program));
     program->source = source;
@@ -1809,7 +1843,10 @@ Program *analyze(Source *source, Module *modules, bool library) {
         if (main_fn) entry = main_fn;
     }
     Checker c = {.source = source, .program = program};
-    if (entry) {
+    if (source->compilation->shared) {
+        if (entry) error_at(source, entry->token.at, "shared libraries cannot declare main");
+        specialize_exports(&c);
+    } else if (entry) {
         program->entry = specialize(&c, entry, NULL, NULL);
     } else if (!library) {
         error_at(source, source->text, "missing entry point 'var main() => { ... }'");
@@ -1817,6 +1854,9 @@ Program *analyze(Source *source, Module *modules, bool library) {
 
     finish_dispatches(&c);
     validate_workers(program);
+    for (Function *fn = program->functions; fn; fn = fn->next) {
+        if (fn->exported) check_export(program, fn->decl->token);
+    }
 
     /* Validate the rest against a copy of the specialization list head.
        Only functions reachable from initializers or main are emitted, even at -O0. */

@@ -42,6 +42,37 @@ void bid_release_arena(void) {
     last_error = "";
 }
 
+/* A callback may re-enter a library before the previous call has returned.
+   Each public invocation owns its allocations, error string and cleanup list. */
+typedef struct {
+    Block *blocks;
+    Cleanup *cleanups;
+    const char *error;
+} LibraryScope;
+
+void *bid_library_enter(void) {
+    if (!blocks && !cleanups && !*last_error) return NULL;
+    LibraryScope parent = {blocks, cleanups, last_error};
+    blocks = NULL;
+    cleanups = NULL;
+    last_error = "";
+    LibraryScope *saved = bid_alloc(sizeof(*saved));
+    *saved = parent;
+    return saved;
+}
+
+void bid_library_leave(void *scope) {
+    if (!scope) {
+        bid_release_arena();
+        return;
+    }
+    LibraryScope parent = *(LibraryScope *)scope;
+    bid_release_arena();
+    blocks = parent.blocks;
+    cleanups = parent.cleanups;
+    last_error = parent.error;
+}
+
 void bid_finish(void) {
     bid_release_arena();
     bid_argc = 0;

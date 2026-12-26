@@ -87,6 +87,7 @@ struct Function {
     Type *owner;
     Type *result;
     unsigned index;
+    bool exported;
     bool worker;
     bool worker_checked;
     bool checking;

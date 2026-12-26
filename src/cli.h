@@ -1,6 +1,8 @@
 #ifndef BID_CLI_H
 #define BID_CLI_H
 
+#include "target.h"
+
 #include <stdbool.h>
 #include <stddef.h>
 
@@ -24,7 +26,8 @@ typedef struct {
     bool library;
     bool incremental;
     bool cxx;
-    bool windows;
+    TargetPlatform target;
+    bool shared;
     size_t bitcode_count;
     const char *bitcode[MAX_LINK_INPUTS];
     size_t link_count;

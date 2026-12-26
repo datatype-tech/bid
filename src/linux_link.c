@@ -1,35 +1,23 @@
 #include "linux_link.h"
+#include "link_tool.h"
 #include "runtime_archive.h"
 
 #include <llvm-c/Core.h>
-#include <errno.h>
-#include <spawn.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/wait.h>
 #include <unistd.h>
 
-extern char **environ;
+static char *compiler(const Options *options, bool cxx) {
+    if (options->target == TARGET_LINUX_ARM64) return cxx ? "aarch64-linux-gnu-g++" : "aarch64-linux-gnu-gcc";
+    if (options->target == TARGET_LINUX_X64) return cxx ? "x86_64-linux-gnu-g++" : "x86_64-linux-gnu-gcc";
+    return cxx ? "c++" : "cc";
+}
 
 static bool run_tool(char **argv, const char *operation) {
-    pid_t pid;
-    int error = posix_spawnp(&pid, argv[0], NULL, NULL, argv, environ);
-    if (error) {
-        fprintf(stderr, "bid: cannot run '%s': %s\n", argv[0], strerror(error));
-        return false;
-    }
-    int status;
-    while (waitpid(pid, &status, 0) < 0) {
-        if (errno != EINTR) {
-            perror("bid: waiting for tool");
-            return false;
-        }
-    }
-    if (!WIFEXITED(status) || WEXITSTATUS(status)) {
-        fprintf(stderr, "bid: %s failed\n", operation);
-        return false;
-    }
-    return true;
+    ToolResult result = invoke_tool(argv);
+    if (result == TOOL_MISSING) fprintf(stderr, "bid: %s requires %s\n", operation, argv[0]);
+    if (result == TOOL_FAILED) fprintf(stderr, "bid: %s failed\n", operation);
+    return result == TOOL_OK;
 }
 
 static bool save(const char *path, const void *data, size_t size) {
@@ -85,7 +73,7 @@ static bool prepare(Source *source, const Options *options, const char *dir,
             char *obj = object_path(source, dir, "native", i);
             temporary[i] = obj;
             char level[] = {'-', 'O', options->optimization, 0};
-            char *compile[] = {cpp ? "c++" : "cc", "-x", cpp ? "c++" : "c",
+            char *compile[] = {compiler(options, cpp), "-x", cpp ? "c++" : "c",
                                cpp ? "-std=c++17" : "-std=c17", level,
                                "-fPIC", "-c", absolute, "-o", obj, NULL};
             if (!run_tool(compile, "native compilation")) return false;
@@ -112,11 +100,21 @@ static bool prepare(Source *source, const Options *options, const char *dir,
 
 bool linux_link(Source *source, NativePart *parts, const char *dir, char *object,
                 char *output, char *runtime, const Options *options) {
-    if (!save(runtime, runtime_archive, sizeof(runtime_archive))) return false;
+    bool use_runtime = options->target == TARGET_NATIVE;
+    if (use_runtime && !save(runtime, runtime_archive, sizeof(runtime_archive))) return false;
     size_t count = 0;
     for (NativePart *p = parts; p; p = p->next) count++;
-    char **args = allocate(source, (count + 5 * options->link_count + 10) * sizeof(*args));
+    char **args = allocate(source, (count + 5 * options->link_count + 20) * sizeof(*args));
     size_t n = 1;
+    if (options->shared) {
+        args[n++] = "-shared";
+        args[n++] = "-Wl,-z,defs";
+        /* Keep each library's TLS and cleanup functions private, even if
+           its host process is itself a Bid program. */
+        args[n++] = "-Wl,--exclude-libs,libbidrt.a";
+        char *name = strrchr(output, '/') + 1;
+        if (!strpbrk(name, ",@")) args[n++] = join(source, "-Wl,-soname,", name);
+    }
     args[n++] = object;
     for (NativePart *p = parts; p; p = p->next) {
         p->path = object_path(source, dir, "part", n);
@@ -127,8 +125,9 @@ bool linux_link(Source *source, NativePart *parts, const char *dir, char *object
     char **temporary = allocate(source, options->link_count * sizeof(*temporary));
     bool ok = prepare(source, options, dir, args, &n, temporary, &cxx);
     if (ok) {
-        args[0] = cxx ? "c++" : "cc";
-        char *tail[] = {runtime, "-Wl,--gc-sections", "-lm", "-pthread", "-ldl", "-o", output, NULL};
+        args[0] = compiler(options, cxx);
+        if (use_runtime) args[n++] = runtime;
+        char *tail[] = {"-Wl,--gc-sections", "-lm", "-pthread", "-ldl", "-o", output, NULL};
         memcpy(args + n, tail, sizeof(tail));
         ok = run_tool(args, "linking");
     }

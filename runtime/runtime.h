@@ -12,6 +12,8 @@ extern char **bid_argv;
 _Noreturn void bid_exhausted(void);
 void *bid_alloc(size_t size);
 void bid_release_arena(void);
+void *bid_library_enter(void);
+void bid_library_leave(void *scope);
 char *bid_copy(const char *text, size_t length);
 void bid_cleanup(void (*fn)(void *), void *data);
 void bid_clear_error(void);

@@ -17,7 +17,7 @@ typedef struct NativePart {
 
 typedef struct {
     bool incremental;
-    bool windows;
+    TargetPlatform target;
     size_t bitcode_count;
     const char *const *bitcode;
     NativePart *parts;

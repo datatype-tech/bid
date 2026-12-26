@@ -3,6 +3,7 @@
 #include "bitcode.h"
 #include "cache.h"
 #include "linux_link.h"
+#include "cross_link.h"
 #include "win_link.h"
 
 #include <llvm-c/Core.h>
@@ -62,8 +63,13 @@ static const char *default_output(Source *source, const Options *options) {
     bool bid = n > 4 && !strcmp(path + n - 4, ".bid") && path[n - 5] != '/';
     const char *stem = bid ? copy_text(source, path, n - 4) : path;
     if (options->command == CMD_BC) return join(source, stem, ".bc");
-    if (options->command == CMD_OBJ) return join(source, stem, options->windows ? ".obj" : ".o");
-    if (options->windows) return join(source, stem, ".exe");
+    bool windows = options->target == TARGET_WINDOWS_X64;
+    if (options->command == CMD_OBJ) return join(source, stem, windows ? ".obj" : ".o");
+    if (options->target == TARGET_WASM32) return join(source, stem, ".wasm");
+    if (options->shared) {
+        return join(source, stem, windows ? ".dll" : target_macos(options->target) ? ".dylib" : ".so");
+    }
+    if (windows) return join(source, stem, ".exe");
     if (use_stdin) return "a.out";
     return bid ? stem : join(source, path, ".out");
 }
@@ -132,7 +138,17 @@ static int write_artifact(Source *source, Module *modules, const Options *option
     }
     const char *name = cmd == CMD_IR ? "/module.ll" : cmd == CMD_BC ? "/module.bc" : "/module.o";
     char *intermediate = join(source, dir, name);
-    char *executable = join(source, dir, options->windows ? "/program.exe" : "/program");
+    /* PE records the DLL basename in its export table. Isolate the final
+       filename from staging inputs even when the user calls it module.o. */
+    char *products = join(source, dir, "/out");
+    const char *product = options->shared ? slash :
+                          options->target == TARGET_WINDOWS_X64 ? "/program.exe" : "/program";
+    char *executable = join(source, products, product);
+    if (cmd == CMD_BUILD && mkdir(products, 0700)) {
+        perror(products);
+        rmdir(dir);
+        return 1;
+    }
     FILE *file = fopen(intermediate, "wb");
     bool ok = false;
     if (!file) {
@@ -151,8 +167,11 @@ static int write_artifact(Source *source, Module *modules, const Options *option
             ok = false;
         }
     }
-    if (ok && cmd == CMD_BUILD && options->windows) {
+    if (ok && cmd == CMD_BUILD && options->target == TARGET_WINDOWS_X64) {
         ok = win_link(source, dir, intermediate, executable, options->links, options->link_count);
+    } else if (ok && cmd == CMD_BUILD &&
+               (target_macos(options->target) || options->target == TARGET_WASM32)) {
+        ok = cross_link(source, dir, intermediate, executable, options);
     } else if (ok && cmd == CMD_BUILD) {
         char *runtime = join(source, dir, "/libbidrt.a");
         NativePart *parts = artifact->backend->parts;
@@ -168,6 +187,7 @@ static int write_artifact(Source *source, Module *modules, const Options *option
     }
     unlink(intermediate);
     unlink(executable);
+    rmdir(products);
     rmdir(dir);
     if (ok && !options->quiet) fprintf(stderr, "已生成 %s\n", output);
     return ok ? 0 : 1;
@@ -235,9 +255,9 @@ static int compile_source(Source *source, const Options *options) {
         }
     }
     InputMode mode = options->command == CMD_EVAL ? INPUT_EVAL
-                    : options->library ? INPUT_MODULE : INPUT_PROGRAM;
+                    : (options->library || options->shared) ? INPUT_MODULE : INPUT_PROGRAM;
     Cache *cache = NULL;
-    if (!options->windows && !options->bitcode_count && !options->no_cache &&
+    if (options->target == TARGET_NATIVE && !options->shared && !options->bitcode_count && !options->no_cache &&
         mode != INPUT_EVAL && strcmp(options->input, "-") &&
         options->command != CMD_DEPS) {
         cache = cache_open(source, options->optimization, options->cache_info);
@@ -268,7 +288,7 @@ static int compile_source(Source *source, const Options *options) {
         return 0;
     }
     bool linked_run = options->command == CMD_RUN && (options->link_count || options->bitcode_count || options->cxx);
-    Backend backend = {.incremental = cache && options->incremental, .windows = options->windows,
+    Backend backend = {.incremental = cache && options->incremental, .target = options->target,
                        .bitcode_count = options->bitcode_count, .bitcode = options->bitcode};
     Cache *whole = backend.incremental ? NULL : cache;
     Artifact artifact = {.backend = &backend, .cache = whole};
@@ -287,9 +307,16 @@ static int compile_source(Source *source, const Options *options) {
     }
     Program *program = hit ? NULL : analyze(source, modules, false);
     if (program) program->cache = cache;
-    if (program && options->windows && options->command == CMD_BUILD && program->runtime) {
-        fputs("bid: Windows x64 linking currently requires a program without the POSIX Bid runtime\n", stderr);
-        return 1;
+    if (program && program->runtime && options->command == CMD_BUILD) {
+        if (!target_linux(options->target)) {
+            fputs("bid: this target cannot link the POSIX Bid runtime\n", stderr);
+            return 1;
+        }
+        if (options->target != TARGET_NATIVE && !options->link_count) {
+            fputs("bid: Linux cross compilation requires --link with the target libbidrt.a "
+                  "(build with -DBID_RUNTIME_ONLY=ON)\n", stderr);
+            return 1;
+        }
     }
     int result = 1;
     if (backend_compile(&backend, program, options->optimization)) {
@@ -321,8 +348,8 @@ int run_driver(const Options *options) {
             return 1;
         }
     }
-    Compilation compilation = {.wide = options->wide, .narrow = options->narrow, .windows = options->windows,
-                               .automatic = !options->wide && !options->narrow};
+    Compilation compilation = {.wide = options->wide, .narrow = options->narrow, .target = options->target,
+                               .shared = options->shared, .automatic = !options->wide && !options->narrow};
     Source source = {.path = options->input, .compilation = &compilation};
     int result;
     if (options->command == CMD_INIT) {

@@ -16,10 +16,10 @@ static const CommandInfo commands[] = {
     {CMD_CHECK, "check", "[源文件] [--lib]", "检查语法和类型，不执行程序", "bid check main.bid"},
     {CMD_DEPS, "deps", "[源文件]", "按初始化顺序列出项目源文件", "bid deps main.bid"},
     {CMD_RUN, "run", "[源文件] [-O2] [-- 程序参数...]", "使用 LLVM JIT 或原生链接运行程序", "bid run hello"},
-    {CMD_BUILD, "build", "[源文件] [-o 文件] [-O2]", "生成本机可执行文件", "bid build -O2 -o app"},
+    {CMD_BUILD, "build", "[源文件] [--target 平台] [--shared] [-o 文件] [-O2]", "生成可执行文件、动态库或 Wasm 模块", "bid build -O2 -o app"},
     {CMD_IR, "ir", "[源文件] [-o 文件]", "查看或保存 LLVM IR", "bid ir -o main.ll"},
     {CMD_BC, "bc", "[源文件] [-o 文件]", "生成 LLVM 位码文件", "bid bc -o main.bc"},
-    {CMD_OBJ, "obj", "[源文件] [-o 文件]", "生成本机目标文件", "bid obj -o main.o"},
+    {CMD_OBJ, "obj", "[源文件] [-o 文件]", "生成目标文件", "bid obj -o main.o"},
     {CMD_EVAL, "eval", "'表达式'", "计算表达式并显示结果", "bid eval '3 > 2 ? 42 : 0'"}
 };
 
@@ -60,7 +60,9 @@ static void help(const CommandInfo *command) {
     if (!command || command->command == CMD_BUILD || command->command == CMD_OBJ ||
         command->command == CMD_IR || command->command == CMD_BC) {
         puts("  --link 文件.bc        优化前合并 LLVM 位码");
-        puts("  --target windows-x64  交叉生成 Windows x64 产物");
+        puts("  --target 平台         native、linux-x64、linux-arm64、windows-x64、"
+             "macos-arm64、macos-x64、wasm32-wasi");
+        puts("  --shared              将入口模块的 export 函数导出为动态库或 Wasm 模块");
         puts("  -o, --output 文件     指定产物路径，ir 默认写入标准输出");
     }
     if (!command || command->command == CMD_BUILD || command->command == CMD_RUN) {
@@ -113,7 +115,7 @@ static const char *option_value(int *i, int argc, char **argv) {
 
 int parse_options(Options *opts, int argc, char **argv) {
     const CommandInfo *cmd = NULL;
-    bool literal = false, show_help = argc == 1, optimized = false;
+    bool targeted = false, literal = false, show_help = argc == 1, optimized = false;
     Command emit = CMD_BUILD;
     opts->optimization = '0';
     for (int i = 1; i < argc; i++) {
@@ -148,6 +150,10 @@ int parse_options(Options *opts, int argc, char **argv) {
             opts->narrow = !wide;
             continue;
         }
+        if (!literal && !strcmp(arg, "--shared")) {
+            opts->shared = true;
+            continue;
+        }
         if (!literal && !strcmp(arg, "--lib")) {
             opts->library = true;
             continue;
@@ -169,9 +175,9 @@ int parse_options(Options *opts, int argc, char **argv) {
         }
         if (!literal && (!strcmp(arg, "--target") || !strncmp(arg, "--target=", 9))) {
             const char *target = option_value(&i, argc, argv);
-            if (!target || strcmp(target, "windows-x64")) return invalid("expected target windows-x64", target);
-            if (opts->windows) return invalid("target specified twice", target);
-            opts->windows = true;
+            if (targeted) return invalid("target specified twice", target);
+            if (!target || !parse_target(target, &opts->target)) return invalid("unknown target", target);
+            targeted = true;
             continue;
         }
         if (!literal && !strcmp(arg, "--incremental")) {
@@ -245,11 +251,17 @@ int parse_options(Options *opts, int argc, char **argv) {
     if ((opts->link_count || opts->cxx) && opts->command != CMD_BUILD && opts->command != CMD_RUN) {
         return invalid("--link and --cxx require build or run", NULL);
     }
-    if (opts->windows && !writes) {
+    if (targeted && !writes) {
         return invalid("--target requires build, obj, bc or ir", NULL);
     }
-    if (opts->windows && (opts->incremental || opts->cxx)) {
-        return invalid("Windows cross compilation does not support --incremental or --cxx", NULL);
+    if (opts->shared && (!writes || opts->incremental)) {
+        return invalid("--shared requires non-incremental build, obj, bc or ir", NULL);
+    }
+    if (!target_linux(opts->target) && opts->cxx) {
+        return invalid("--cxx requires a Linux target", NULL);
+    }
+    if (opts->target != TARGET_NATIVE && opts->incremental) {
+        return invalid("cross compilation does not support --incremental", NULL);
     }
     if (opts->incremental && opts->command != CMD_BUILD) {
         return invalid("--incremental requires build of an executable", cmd ? cmd->name : NULL);
