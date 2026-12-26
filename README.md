@@ -163,3 +163,7 @@ cc build/workers.o build/libbidrt.a -lm -pthread -ldl -o build/workers
 ## 当前边界
 
 平台库面向 Linux。包清单 `bid.mod` 解析本地精确版本。对象和闭包等复杂依赖可复用语法树和完整程序位码，逐模块复用 IR 的范围见[工具链](docs/10-toolchain.md)。Bid 不使用 GC。[编译期内存分析](docs/11-memory.md)会自动复用并释放可证明安全的局部集合和遍历快照，无需改变语法。其他动态分配仍可能保留到线程结束，长时间运行的程序需要留意内存增长。各项暂行规则与开放问题见[语言设计](docs/language-design.md)。
+
+## 许可证
+
+Bid 的源代码和随附文档采用 [MIT 许可证](LICENSE)。
